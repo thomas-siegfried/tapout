@@ -110,7 +110,20 @@ export type { ComponentDefinition, ComponentConfig, ComponentLoader, ComponentIn
 export { getComponentNameForNode, addBindingsForCustomElement } from './componentBinding.js';
 
 export { component, getComponentTag } from './componentDecorator.js';
-export type { ComponentOptions, ComponentTemplate } from './componentDecorator.js';
+export type { ComponentOptions, ComponentTemplate, ComponentTagName } from './componentDecorator.js';
+
+export {
+  descriptorFor,
+  componentTag,
+  componentParamsBrand,
+} from './componentDescriptor.js';
+export type {
+  ComponentDescriptor,
+  ParamsOf,
+  WithParams,
+  ComponentTag,
+  ComponentClass,
+} from './componentDescriptor.js';
 export type { ViewModelFactory } from './options.js';
 
 export {

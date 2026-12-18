@@ -2,6 +2,7 @@ import { Subscribable } from './subscribable.js';
 import { schedule } from './tasks.js';
 import { ignore } from './dependencyDetection.js';
 import { parseHtmlFragment, cloneNodes } from './utilsDom.js';
+import { setComponentTag, clearComponentTagByName, clearAllComponentTags } from './componentDecorator.js';
 
 // ---- Types ----
 
@@ -65,12 +66,30 @@ const defaultConfigRegistry: Record<string, ComponentConfig> = {};
 
 // ---- Registration API ----
 
+function viewModelConstructor(viewModel: unknown): object | undefined {
+  if (typeof viewModel === 'function') {
+    return viewModel;
+  }
+  if (
+    viewModel &&
+    typeof viewModel === 'object' &&
+    typeof (viewModel as { viewModel?: unknown }).viewModel === 'function'
+  ) {
+    return (viewModel as { viewModel: object }).viewModel;
+  }
+  return undefined;
+}
+
 export function register(name: string, config: ComponentConfig): void {
   if (!config) {
     throw new Error('Invalid configuration for ' + name);
   }
   if (isRegistered(name)) {
     throw new Error('Component ' + name + ' is already registered');
+  }
+  const ctor = viewModelConstructor(config.viewModel);
+  if (ctor) {
+    setComponentTag(ctor, name);
   }
   defaultConfigRegistry[name] = config;
 }
@@ -82,6 +101,7 @@ export function isRegistered(name: string): boolean {
 export function unregister(name: string): void {
   delete defaultConfigRegistry[name];
   clearCachedDefinition(name);
+  clearComponentTagByName(name);
 }
 
 export function clearCachedDefinition(name: string): void {
@@ -93,6 +113,7 @@ export function _resetForTesting(): void {
   for (const key of Object.keys(defaultConfigRegistry)) delete defaultConfigRegistry[key];
   for (const key of Object.keys(loadedDefinitionsCache)) delete loadedDefinitionsCache[key];
   for (const key of Object.keys(loadingSubscribablesCache)) delete loadingSubscribablesCache[key];
+  clearAllComponentTags();
 }
 
 // ---- Loader Pipeline ----

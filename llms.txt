@@ -246,6 +246,22 @@ components.register('user-card', { template: '...', viewModel: UserCard });
 <user-card params="name: $sharedName"></user-card>
 ```
 
+### Component Descriptors
+
+`descriptorFor` builds the `{ name, params }` object accepted by the `component` binding. Use it when data chooses the view (foreach items, router outlets).
+
+```typescript
+descriptorFor(UserCard, { name: 'Jane' });          // typed from the class
+descriptorFor(UserCardTag, { name: 'Jane' });       // typed tag token; class module need not load
+descriptorFor<any>('user-card', { name: 'Jane' });  // untyped string tag
+```
+
+- Class form looks up the tag from `@component` or `components.register(..., { viewModel: Class })`
+- Inferred params are public writable data properties; methods, readonly getters, private members, and lifecycle hooks are excluded
+- Implement `WithParams<P>` (and `declare readonly [componentParamsBrand]: P`) to set an explicit params type
+- `componentTag<T>('user-card')` brands a tag string so string-based descriptors stay typed
+- A plain string tag requires `descriptorFor<any>(...)`
+
 ### Observable References
 
 `$prop` passes the backing observable of `prop` instead of its value. Always on in a custom element's `params`. In `data-bind` values and `component` params it requires `options.observableRefs = true` (or `enableAll()`); only a bare `$prop` or an object-literal property value is rewritten (not `$a + 1`, strings, or context keywords like `$data`). `$ref` is reserved.

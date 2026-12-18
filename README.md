@@ -39,6 +39,7 @@ For detailed TypeScript decorator setup and compatibility notes, see [`decorator
   - [Templates](#templates)
   - [View Models](#view-models)
   - [Params and Wiring](#params-and-wiring)
+  - [Component Descriptors](#component-descriptors)
   - [Observable References](#observable-references)
   - [Lifecycle](#lifecycle)
   - [Slots](#slots)
@@ -1066,6 +1067,80 @@ import { wireParams } from '@thomas-siegfried/tapout';
 const result = wireParams(viewModelInstance, params);
 // result.subscriptions — array of subscriptions to dispose later
 ```
+
+### Component Descriptors
+
+A descriptor is a `{ name, params }` object for the `component` binding. Use it when data chooses the view: a `foreach` whose items each have their own component, or a router outlet that swaps the current page.
+
+```html
+<div data-bind="component: currentView"></div>
+
+<div data-bind="foreach: widgets">
+  <!-- ko component: $data --><!-- /ko -->
+</div>
+```
+
+`descriptorFor` builds that object. Pass a registered class to type-check the params:
+
+```typescript
+import { descriptorFor, component, reactive } from '@thomas-siegfried/tapout';
+
+@component('rad-box', '<div data-bind="text: title"></div>')
+class RadBox {
+  @reactive accessor title = '';
+  @reactive accessor expanded = false;
+}
+
+const view = descriptorFor(RadBox, { title: 'Hello' });
+// { name: 'rad-box', params: { title: 'Hello' } }
+```
+
+`components.register('rad-box', { viewModel: RadBox, ... })` records the same class-to-tag mapping, so classes registered without `@component` work too. A class that is not registered throws.
+
+Inferred params are the component's public writable data properties. Methods, getters without setters, private members, and lifecycle hooks (`onInit`, `onDescendantsComplete`, `dispose`) are excluded. Each param accepts a raw value, an `Observable`, or a `Computed`.
+
+To declare the params explicitly — including required keys — implement `WithParams`:
+
+```typescript
+import { componentParamsBrand, type WithParams } from '@thomas-siegfried/tapout';
+
+interface RadBoxParams {
+  title: string;
+  expanded?: boolean;
+}
+
+@component('rad-box', '<div data-bind="text: title"></div>')
+class RadBox implements WithParams<RadBoxParams> {
+  declare readonly [componentParamsBrand]: RadBoxParams;
+  @reactive accessor title = '';
+  @reactive accessor expanded = false;
+}
+
+descriptorFor(RadBox, { title: 'Hello' });
+```
+
+When a string tag is preferable — for example a router that should not import every view module — define a typed tag token with `componentTag`. The token can live in its own file and only needs a type-only import of the class:
+
+```typescript
+import { componentTag, descriptorFor } from '@thomas-siegfried/tapout';
+import type { RadBox } from './rad-box.js';
+
+export const RadBoxTag = componentTag<RadBox>('rad-box');
+
+// in the component file
+@component(RadBoxTag, '<div data-bind="text: title"></div>')
+class RadBox { ... }
+
+descriptorFor(RadBoxTag, { title: 'Hello' });
+```
+
+A plain string tag is accepted only with an explicit `<any>`:
+
+```typescript
+descriptorFor<any>('rad-box', { title: 'Hello' });
+```
+
+Bind an observable descriptor to swap components. Changing the descriptor disposes the previous view model and mounts the new one. To update a live component without remounting it, put observables inside `params`.
 
 ### Observable References
 
