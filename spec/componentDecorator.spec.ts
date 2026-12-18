@@ -10,6 +10,7 @@ import {
   applyBindings,
   cleanNode,
 } from '#src/index.js';
+import { runEarly } from '#src/tasks.js';
 
 const window = new Window();
 const document = window.document;
@@ -74,6 +75,73 @@ describe('@component decorator', () => {
       class Plain {}
       expect(getComponentTag(Plain)).toBeUndefined();
       expect(getComponentTag(new Plain())).toBeUndefined();
+    });
+  });
+
+  describe('SVG templates', () => {
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function mountSvg(markup: string): Element {
+      const container = document.createElement('div');
+      container.innerHTML = '<svg>' + markup + '</svg>';
+      document.body.appendChild(container as never);
+      return container as unknown as Element;
+    }
+
+    function unmount(container: Element): void {
+      cleanNode(container as unknown as Node);
+      document.body.removeChild(container as never);
+    }
+
+    it('accepts { svg } as the positional template and renders SVG-namespace nodes', () => {
+      @component('svg-pos-widget', { svg: '<circle r="5"></circle>' })
+      class SvgPosWidget {}
+
+      const container = mountSvg('<svg-pos-widget></svg-pos-widget>');
+      applyBindings({}, container as unknown as Node);
+      runEarly(); // the positional form can't set `synchronous`, so flush the async load
+
+      const circle = container.querySelector('circle')!;
+      expect(circle).not.toBeNull();
+      expect(circle.namespaceURI).toBe(SVG_NS);
+      expect(container.querySelector('[data-tap-component="svg-pos-widget"]')).not.toBeNull();
+
+      unmount(container);
+    });
+
+    it('accepts { svg } in the options object and binds the view model', () => {
+      @component({
+        tag: 'svg-opts-widget',
+        template: { svg: '<rect data-bind="attr: { fill: color }"></rect>' },
+        synchronous: true,
+      })
+      class SvgOptsWidget {
+        @reactive accessor color: string = 'blue';
+      }
+
+      const container = mountSvg('<svg-opts-widget params="color: \'red\'"></svg-opts-widget>');
+      applyBindings({}, container as unknown as Node);
+
+      const rect = container.querySelector('rect')!;
+      expect(rect.namespaceURI).toBe(SVG_NS);
+      expect(rect.getAttribute('fill')).toBe('red');
+
+      unmount(container);
+    });
+
+    it('still parses a plain string template as HTML', () => {
+      @component('html-str-widget', '<span>text</span>')
+      class HtmlStrWidget {}
+
+      const container = document.createElement('div');
+      container.innerHTML = '<html-str-widget></html-str-widget>';
+      document.body.appendChild(container as never);
+      applyBindings({}, container as unknown as Node);
+      runEarly();
+
+      expect(container.querySelector('span')!.namespaceURI).not.toBe(SVG_NS);
+
+      unmount(container as unknown as Element);
     });
   });
 

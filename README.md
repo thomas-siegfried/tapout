@@ -1004,6 +1004,13 @@ Or with options:
 class UserCard { ... }
 ```
 
+For components used inside `<svg>`, pass the template as `{ svg: '...' }` so the nodes are created in the SVG namespace (see [Inside SVG](#inside-svg)):
+
+```typescript
+@component('svg-badge', { svg: '<circle r="5"></circle>' })
+class SvgBadge { ... }
+```
+
 Retrieve the tag from a class or instance:
 
 ```typescript

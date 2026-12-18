@@ -19,9 +19,12 @@ export function getComponentTag(target: object): string | undefined {
 
 // --- @component decorator ---
 
+/** HTML markup, or `{ svg }` markup that is parsed in the SVG namespace (for use inside `<svg>`). */
+export type ComponentTemplate = string | { svg: string };
+
 export interface ComponentOptions {
   tag: string;
-  template: string;
+  template: ComponentTemplate;
   synchronous?: boolean;
 }
 
@@ -36,11 +39,11 @@ export interface ComponentClassDecorator {
   (target: AnyClass): void;
 }
 
-export function component(tag: string, template: string): ComponentClassDecorator;
+export function component(tag: string, template: ComponentTemplate): ComponentClassDecorator;
 export function component(options: ComponentOptions): ComponentClassDecorator;
 export function component(
   tagOrOptions: string | ComponentOptions,
-  template?: string,
+  template?: ComponentTemplate,
 ): ComponentClassDecorator {
   const opts: ComponentOptions = typeof tagOrOptions === 'string'
     ? { tag: tagOrOptions, template: template! }
