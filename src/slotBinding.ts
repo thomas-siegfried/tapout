@@ -11,6 +11,12 @@ import { cloneNodes } from './utilsDom.js';
 
 const DEFAULT_SLOT = '';
 
+// Whitespace between a consumer's elements (indentation, newlines) lands in the default bucket,
+// but on its own it is not content: it must not suppress the slot's fallback.
+function isWhitespaceText(node: Node): boolean {
+  return node.nodeType === 3 && !(node.nodeValue || '').trim();
+}
+
 function partitionTemplateNodes(
   templateNodes: Node[],
 ): { defaultNodes: Node[]; namedSlots: Map<string, Node[]> } {
@@ -53,7 +59,7 @@ const slotHandler: BindingHandler = {
     const { defaultNodes, namedSlots } = partitionTemplateNodes(templateNodes);
     const matchingNodes = name === DEFAULT_SLOT ? defaultNodes : (namedSlots.get(name) || []);
 
-    if (matchingNodes.length === 0) {
+    if (matchingNodes.every(isWhitespaceText)) {
       applyBindingsToDescendants(bindingContext, element);
       return { controlsDescendantBindings: true };
     }

@@ -1138,7 +1138,7 @@ Project content from a component's consumer into its template using the `slot` b
 </my-card>
 ```
 
-Slotted content binds in the **parent** context, not the component's context. Fallback content inside the slot binding is shown when no matching content is provided.
+Slotted content binds in the **parent** context, not the component's context. Fallback content inside the slot binding is shown when no matching content is provided. Whitespace between the consumer's elements (indentation, newlines) doesn't count as content, so formatted markup that only fills named slots still shows the default slot's fallback.
 
 ### Custom Elements
 

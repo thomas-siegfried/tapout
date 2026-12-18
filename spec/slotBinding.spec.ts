@@ -168,6 +168,63 @@ describe('slot binding', () => {
       document.body.removeChild(container as never);
     });
 
+    describe('whitespace between consumer elements', () => {
+      function mount(markup: string): Element {
+        components.register('ws-card', {
+          template:
+            '<header data-bind="slot: \'header\'">Default Header</header>' +
+            '<main data-bind="slot"><em>Default Body</em></main>',
+          viewModel: { createViewModel() { return {}; } },
+          synchronous: true,
+        });
+        const container = document.createElement('div');
+        container.innerHTML = markup;
+        document.body.appendChild(container as never);
+        applyBindings({ show: true }, container as unknown as Node);
+        return container as unknown as Element;
+      }
+
+      function unmount(container: Element): void {
+        cleanNode(container);
+        document.body.removeChild(container as never);
+      }
+
+      it('shows the default slot fallback when only named slots are provided, even if formatted', () => {
+        const container = mount('<ws-card>\n  <h2 slot="header">Title</h2>\n</ws-card>');
+
+        expect(textOf(container.querySelector('header')!)).toBe('Title');
+        expect(textOf(container.querySelector('main')!)).toBe('Default Body');
+
+        unmount(container);
+      });
+
+      it('shows the fallback when the only default content is whitespace', () => {
+        const container = mount('<ws-card>\n   \n</ws-card>');
+
+        expect(textOf(container.querySelector('main')!)).toBe('Default Body');
+        expect(textOf(container.querySelector('header')!)).toBe('Default Header');
+
+        unmount(container);
+      });
+
+      it('renders real default content surrounded by whitespace instead of the fallback', () => {
+        const container = mount('<ws-card>\n  <h2 slot="header">Title</h2>\n  <p>Body</p>\n</ws-card>');
+
+        expect(textOf(container.querySelector('main')!)).toBe('Body');
+        expect(container.querySelector('main em')).toBeNull();
+
+        unmount(container);
+      });
+
+      it('treats virtual element bindings as real default content', () => {
+        const container = mount('<ws-card>\n  <!-- tap if: show -->Conditional<!-- /tap -->\n</ws-card>');
+
+        expect(textOf(container.querySelector('main')!)).toBe('Conditional');
+
+        unmount(container);
+      });
+    });
+
     it('works with virtual element syntax for named slots', () => {
       components.register('layout-virtual-named', {
         template:
