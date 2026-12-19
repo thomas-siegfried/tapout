@@ -1,5 +1,5 @@
-import { PureComputed } from './computed.js';
-import { getDecoratedKeys } from './decorators.js';
+import { PureComputed, isComputed } from './computed.js';
+import { getObservable, getStoredDecoratedKeys } from './decorators.js';
 import { isReadableSubscribable } from './subscribable.js';
 import type { ReadableSubscribable, Subscription } from './subscribable.js';
 import { options } from './options.js';
@@ -25,7 +25,7 @@ function getObjectKeys(obj: object): (string | symbol)[] {
   for (const key in obj) {
     keys.add(key);
   }
-  for (const key of getDecoratedKeys(obj)) {
+  for (const key of getStoredDecoratedKeys(obj)) {
     keys.add(key);
   }
   return [...keys];
@@ -75,7 +75,11 @@ function mapJsObjectGraph(
     const src = rootObject as Record<string | symbol, unknown>;
     const out = output as Record<string | symbol, unknown>;
     for (const key of getObjectKeys(rootObject)) {
-      const propertyValue = peekObservable(src[key]);
+      const rawValue = src[key];
+      if (isComputed(rawValue) || isComputed(getObservable(rootObject, key))) {
+        continue;
+      }
+      const propertyValue = peekObservable(rawValue);
       out[key] = canHaveProperties(propertyValue)
         ? (visited.get(propertyValue as object) ?? mapJsObjectGraph(propertyValue, visited))
         : propertyValue;

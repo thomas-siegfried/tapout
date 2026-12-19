@@ -429,6 +429,20 @@ export function computed(
 // --- getObservable() / replaceObservable() ---
 
 /**
+ * Returns @reactive and @reactiveArray keys on an instance, including those
+ * missed by for...in. Computed keys are omitted.
+ */
+export function getStoredDecoratedKeys(instance: object): (string | symbol)[] {
+  const keys: (string | symbol)[] = [];
+  for (const [key, instanceMap] of accessorRegistry) {
+    if (instanceMap.has(instance)) {
+      keys.push(key);
+    }
+  }
+  return keys;
+}
+
+/**
  * Returns property keys for tapout-decorated members on an instance
  * (@reactive, @reactiveArray, @computed), including those missed by for...in.
  */

@@ -164,7 +164,7 @@ describe('toJS', () => {
       expect(toJS(vm)).toEqual({ name: 'Alice', zip: '90210' });
     });
 
-    it('includes @computed values even when never previously read', () => {
+    it('omits @computed values even when never previously read', () => {
       class Vm {
         @reactive accessor first = 'John';
         @reactive accessor last = 'Doe';
@@ -180,8 +180,69 @@ describe('toJS', () => {
       expect(toJS(vm)).toEqual({
         first: 'John',
         last: 'Doe',
-        fullName: 'John Doe',
       });
+    });
+  });
+
+  describe('computed properties', () => {
+    it('omits @computed getters', () => {
+      class Vm {
+        @reactive accessor first = 'John';
+        @reactive accessor last = 'Doe';
+        @computed get fullName() {
+          return `${this.first} ${this.last}`;
+        }
+      }
+
+      expect(toJS(new Vm())).toEqual({ first: 'John', last: 'Doe' });
+    });
+
+    it('omits an enumerable @computed getter', () => {
+      class Vm {
+        @reactive accessor first = 'John';
+        @computed get fullName() {
+          return this.first;
+        }
+      }
+      const vm = new Vm();
+      const desc =
+        Object.getOwnPropertyDescriptor(vm, 'fullName') ??
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(vm), 'fullName');
+      const holder = Object.prototype.hasOwnProperty.call(vm, 'fullName')
+        ? vm
+        : Object.getPrototypeOf(vm) as object;
+      Object.defineProperty(holder, 'fullName', { ...desc!, enumerable: true });
+
+      expect(toJS(vm)).toEqual({ first: 'John' });
+    });
+
+    it('omits @computed methods', () => {
+      class Vm {
+        @reactive accessor name = 'Jane';
+        @computed nameLength() {
+          return this.name.length;
+        }
+      }
+
+      expect(toJS(new Vm())).toEqual({ name: 'Jane' });
+    });
+
+    it('omits own Computed properties, including writable computeds', () => {
+      const first = new Observable('John');
+      const vm = {
+        first,
+        fullName: new Computed(() => first.get()),
+        label: new Computed({
+          read: () => first.get(),
+          write: (value: string) => first.set(value),
+        }),
+      };
+
+      expect(toJS(vm)).toEqual({ first: 'John' });
+    });
+
+    it('still unwraps a Computed passed as the root value', () => {
+      expect(toJS(new Computed(() => 99))).toBe(99);
     });
   });
 
@@ -230,7 +291,7 @@ describe('toJS', () => {
       const result = toJS(vm) as Record<string, unknown>;
       expect(result['firstName']).toBe('John');
       expect(result['lastName']).toBe('Doe');
-      expect(result['fullName']).toBe('John Doe');
+      expect(result['fullName']).toBeUndefined();
       expect(result['tags']).toEqual(['a', 'b']);
       expect((result['address'] as Record<string, unknown>)['street']).toBe('123 Main St');
       expect((result['address'] as Record<string, unknown>)['zip']).toBe('12345');
@@ -261,6 +322,15 @@ describe('toJSON', () => {
   it('handles primitives', () => {
     expect(toJSON(new Observable(42))).toBe('42');
     expect(toJSON(new Observable('hello'))).toBe('"hello"');
+  });
+
+  it('omits computed properties from the JSON output', () => {
+    const first = new Observable('John');
+    const json = toJSON({
+      first,
+      fullName: new Computed(() => first.get()),
+    });
+    expect(JSON.parse(json)).toEqual({ first: 'John' });
   });
 });
 

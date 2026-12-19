@@ -1248,16 +1248,16 @@ Browsers never render unknown SVG elements or their descendants, so a custom ele
 
 ### toJS / toJSON
 
-Deep-unwrap all observables in an object graph:
+Serialize stored state to a plain object graph. Observables and `@reactive` / `@reactiveArray` properties are unwrapped. Computed properties are omitted, including `@computed` getters and own `Computed` fields, because they can be derived again after restore.
 
 ```typescript
 import { toJS, toJSON } from '@thomas-siegfried/tapout';
 
-const plain = toJS(viewModel);         // plain JS object, no observables
+const plain = toJS(viewModel);         // plain JS object of stored state
 const json = toJSON(viewModel, null, 2); // JSON string
 ```
 
-Handles nested objects, arrays, `ObservableArray`, `Date`, `RegExp`, and circular references.
+Passing a `Computed` as the root still unwraps to its current value. Handles nested objects, arrays, `ObservableArray`, `Date`, `RegExp`, and circular references.
 
 ### when
 

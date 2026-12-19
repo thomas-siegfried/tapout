@@ -367,8 +367,8 @@ Built-in: `uppercase`, `lowercase`, `default`, `json`. Custom: `filters['myFilte
 
 ## Utilities
 
-- `toJS(obj)` — deep-unwrap observables to plain JS
-- `toJSON(obj)` — JSON string of unwrapped object
+- `toJS(obj)` — serialize stored state to plain JS; unwraps observables, omits computeds
+- `toJSON(obj)` — JSON string of `toJS(obj)`
 - `when(() => condition, callback)` — one-shot reactive wait (or returns Promise if no callback)
 - `unwrapObservable(val)` — recursively unwrap
 - `cleanNode(el)`, `removeNode(el)`, `addDisposeCallback(el, fn)` — DOM cleanup
