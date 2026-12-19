@@ -89,6 +89,10 @@ function mapJsObjectGraph(
   return output;
 }
 
+// TODO: toJS/toJSON currently omit computeds so the result can be restored.
+// Knockout's ko.toJS is a snapshot and includes computeds. Decide later whether
+// Tapout should keep restore semantics, match Knockout, or offer both. Any change
+// to the default is breaking. See TASKS.md item 54.
 export function toJS<T>(rootObject: T): unknown {
   return mapJsObjectGraph(rootObject, new Map());
 }

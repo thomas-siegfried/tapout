@@ -94,3 +94,12 @@
 ## Next — Local Integration Testing
 
 - [ ] 53. Use `npm link` to test the library in standalone projects locally before publishing. Unit tests pass, but we want to exercise real-world usage patterns and catch edge cases (import resolution, tree shaking with `tapout/core`, binding lifecycle in actual apps, etc.).
+
+## Open decisions
+
+- [ ] 54. Decide the long-term `toJS` / `toJSON` contract. Current behavior is stable and restore-oriented: unwrap observables and `@reactive` / `@reactiveArray` values, omit computeds. Knockout's `ko.toJS` is a snapshot and includes computeds. Before any change, decide:
+  - snapshot (`ko.toJS`) vs restore (current Tapout)
+  - whether `toJSON` should always follow `toJS`
+  - whether a flag or a second helper is better than changing the default
+  - migration notes if the default changes
+  Treat a change to the default as a breaking change.
